@@ -1,0 +1,6 @@
+{
+  "name": "Excel Print Area Manager",
+  "description": "WPF Windows desktop application that replaces VBA macros to batch-process Excel files and configure print/page setup settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,12 @@
+<UserControl x:Class="ExcelPrintAreaManager.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2000/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2000/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800">
+    <Grid Background="White">
+        <TextBlock Text="Configuration settings are managed directly inside MainViewModel &amp; MainWindow for an integrated flow." 
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#7F8C8D" FontSize="14"/>
+    </Grid>
+</UserControl>

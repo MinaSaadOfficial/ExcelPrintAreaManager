@@ -1,0 +1,525 @@
+<Window x:Class="ExcelPrintAreaManager.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2000/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2000/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:ExcelPrintAreaManager.Views"
+        xmlns:vm="clr-namespace:ExcelPrintAreaManager.ViewModels"
+        mc:Ignorable="d"
+        Title="Excel Print Area &amp; Page Setup Manager" 
+        Height="820" Width="1050"
+        MinWidth="900" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="#F4F6F9"
+        Foreground="#2C3E50">
+
+    <Window.DataContext>
+        <vm:MainViewModel />
+    </Window.DataContext>
+
+    <Window.Resources>
+        <!-- Converters (Simplified Boolean to Visibility) -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        
+        <!-- Standard Button Style -->
+        <Style x:Key="ModernButton" TargetType="Button">
+            <Setter Property="Background" Value="#34495E" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="15,8" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#2C3E50" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background" Value="#BDC3C7" />
+                    <Setter Property="Foreground" Value="#7F8C8D" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Primary Button Style -->
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+            <Setter Property="Background" Value="#2ECC71" />
+            <Setter Property="Foreground" Value="White" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#27AE60" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Danger Button Style -->
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+            <Setter Property="Background" Value="#E74C3C" />
+            <Setter Property="Foreground" Value="White" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C0392B" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- MAIN CONTENT LAYER -->
+        <Grid Margin="15" Grid.Row="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/> <!-- Header / Title -->
+                <RowDefinition Height="Auto"/> <!-- Folder Path Selection -->
+                <RowDefinition Height="2*"/>   <!-- Config Settings (Split Left & Right) -->
+                <RowDefinition Height="3*"/>   <!-- File Queue DataGrid / Logs -->
+            </Grid.RowDefinitions>
+
+            <!-- TITLE -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,15" Orientation="Horizontal">
+                <!-- Icon Placeholder -->
+                <Border Width="40" Height="40" CornerRadius="6" Background="#27AE60" Margin="0,0,12,0" SnapsToDevicePixels="True">
+                    <TextBlock Text="X" Foreground="White" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Excel Print Area Manager" FontSize="20" FontWeight="Bold" Foreground="#2C3E50" />
+                    <TextBlock Text="Corporate Batch Page Setup and Formatting Utility" FontSize="11" Foreground="#7F8C8D" Margin="0,1,0,0"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- SOURCE FOLDER SELECTION -->
+            <GroupBox Header="Source Folder" Grid.Row="1" Margin="0,0,0,15" Padding="10" Background="White" BorderBrush="#BDC3C7" FontWeight="SemiBold">
+                <Grid Margin="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    
+                    <TextBox Text="{Binding SourceFolder, UpdateSourceTrigger=PropertyChanged}" 
+                             Grid.Column="0" 
+                             VerticalContentAlignment="Center" 
+                             Height="32" 
+                             Margin="0,0,10,0" 
+                             BorderBrush="#BDC3C7" 
+                             Padding="5,0"/>
+                    
+                    <Button Content="Browse..." 
+                            Command="{Binding BrowseFolderCommand}" 
+                            Style="{StaticResource ModernButton}" 
+                            Grid.Column="1" 
+                            Height="32" 
+                            Margin="0,0,10,0"/>
+                    
+                    <Button Content="Scan Folder" 
+                            Command="{Binding ScanFolderCommand}" 
+                            Style="{StaticResource PrimaryButton}" 
+                            Grid.Column="2" 
+                            Height="32" 
+                            Width="120"/>
+                </Grid>
+            </GroupBox>
+
+            <!-- SETTINGS SPLIT -->
+            <Grid Grid.Row="2" Margin="0,0,0,15">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.1*"/> <!-- Print Area Config -->
+                    <ColumnDefinition Width="0.9*"/> <!-- Page Setup & Advanced -->
+                </Grid.ColumnDefinitions>
+
+                <!-- LEFT SIDE: PRINT AREA CONFIG -->
+                <GroupBox Header="Print Area Setup" Grid.Column="0" Margin="0,0,10,0" Padding="10" Background="White" BorderBrush="#BDC3C7" FontWeight="SemiBold">
+                    <StackPanel>
+                        <!-- Manual Radio Button -->
+                        <RadioButton Content="Manual Range Selection" 
+                                     IsChecked="{Binding IsManualRangeMode}" 
+                                     GroupName="PrintAreaMode" 
+                                     Margin="0,5,0,10"/>
+
+                        <!-- Manual Grid -->
+                        <Grid Margin="20,0,0,15" IsEnabled="{Binding IsManualRangeMode}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Text="Start Column" VerticalAlignment="Center" Margin="0,0,10,8"/>
+                            <TextBox Text="{Binding Settings.StartColumn, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1" Height="26" Margin="0,0,20,8"/>
+                            
+                            <TextBlock Text="Start Row" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,8"/>
+                            <TextBox Text="{Binding Settings.StartRow, UpdateSourceTrigger=PropertyChanged}" Grid.Column="3" Height="26" Margin="0,0,0,8"/>
+
+                            <TextBlock Text="End Column" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBox Text="{Binding Settings.EndColumn, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1" Grid.Row="1" Height="26" Margin="0,0,20,0"/>
+                            
+                            <TextBlock Text="End Row" Grid.Column="2" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBox Text="{Binding Settings.EndRow, UpdateSourceTrigger=PropertyChanged}" Grid.Column="3" Grid.Row="1" Height="26"/>
+                        </Grid>
+
+                        <Separator Margin="0,5,0,10"/>
+
+                        <!-- Auto Detect Radio Button -->
+                        <RadioButton Content="Auto-Detect Used Range" 
+                                     IsChecked="{Binding IsAutoRangeMode}" 
+                                     GroupName="PrintAreaMode" 
+                                     Margin="0,0,0,10"/>
+
+                        <!-- Auto Start Position Group -->
+                        <StackPanel Margin="20,0,0,10" IsEnabled="{Binding IsAutoRangeMode}">
+                            <TextBlock Text="Used Range Start Position:" Foreground="#7F8C8D" Margin="0,0,0,5" FontSize="11"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <RadioButton Content="Start from A1" IsChecked="{Binding StartFromA1}" Margin="0,0,20,0"/>
+                                <RadioButton Content="Custom Start" IsChecked="{Binding CustomStartPosition}"/>
+                            </StackPanel>
+
+                            <Grid IsEnabled="{Binding CustomStartEnabled}" Width="300" HorizontalAlignment="Left">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Start Col" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBox Text="{Binding Settings.StartColumn, UpdateSourceTrigger=PropertyChanged}" Grid.Column="1" Height="26" Margin="0,0,15,0"/>
+                                <TextBlock Text="Start Row" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBox Text="{Binding Settings.StartRow, UpdateSourceTrigger=PropertyChanged}" Grid.Column="3" Height="26"/>
+                            </Grid>
+                        </StackPanel>
+
+                        <CheckBox Content="Skip Blank Sheets" IsChecked="{Binding Settings.SkipBlankSheets}" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </GroupBox>
+
+                <!-- RIGHT SIDE: PAGE SETUP & ADVANCED -->
+                <GroupBox Header="Page Setup &amp; Options" Grid.Column="1" Padding="10" Background="White" BorderBrush="#BDC3C7" FontWeight="SemiBold">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0">
+                            <!-- Paper Size & Orientation Grid -->
+                            <Grid Margin="0,5,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="Paper Size" VerticalAlignment="Center" Margin="0,0,15,10" Width="80"/>
+                                <ComboBox ItemsSource="{Binding PaperSizes}" SelectedItem="{Binding SelectedPaperSize}" Grid.Column="1" Height="28" Margin="0,0,0,10"/>
+
+                                <TextBlock Text="Orientation" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,15,0" Width="80"/>
+                                <ComboBox ItemsSource="{Binding Orientations}" SelectedItem="{Binding SelectedOrientation}" Grid.Column="1" Grid.Row="1" Height="28"/>
+                            </Grid>
+
+                            <Expander Header="Advanced Options" IsExpanded="True" BorderBrush="#ECF0F1" Margin="0,5,0,0" Padding="0,5,0,0">
+                                <StackPanel Margin="10,5,0,0">
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Content="Center Horizontally" IsChecked="{Binding Settings.CenterHorizontally}"/>
+                                        <CheckBox Content="Center Vertically" IsChecked="{Binding Settings.CenterVertically}" Grid.Column="1"/>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Content="Print Gridlines" IsChecked="{Binding Settings.PrintGridlines}"/>
+                                        <CheckBox Content="Print Headings" IsChecked="{Binding Settings.PrintHeadings}" Grid.Column="1"/>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="35"/>
+                                            <ColumnDefinition Width="20"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="35"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Fit to Width (pages)" VerticalAlignment="Center" FontSize="11" Margin="0,0,5,0"/>
+                                        <TextBox Text="{Binding Settings.FitToPagesWide}" Grid.Column="1" Height="24" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                                        <TextBlock Text="×" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Height" Grid.Column="3" VerticalAlignment="Center" FontSize="11" Margin="0,0,5,0"/>
+                                        <TextBox Text="{Binding Settings.FitToPagesTall}" Grid.Column="4" Height="24" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                                    </Grid>
+
+                                    <Grid Margin="0,5,0,0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="Custom Margins (inches):" FontSize="11" Foreground="#7F8C8D" Margin="0,0,0,4"/>
+                                        <Grid Grid.Row="1">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="38"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="38"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="38"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="38"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="Left:" VerticalAlignment="Center" FontSize="10" Margin="0,0,3,0"/>
+                                            <TextBox Text="{Binding Settings.LeftMargin}" Grid.Column="1" Height="22" Margin="0,0,5,0" HorizontalContentAlignment="Center"/>
+                                            
+                                            <TextBlock Text="Right:" Grid.Column="2" VerticalAlignment="Center" FontSize="10" Margin="0,0,3,0"/>
+                                            <TextBox Text="{Binding Settings.RightMargin}" Grid.Column="3" Height="22" Margin="0,0,5,0" HorizontalContentAlignment="Center"/>
+
+                                            <TextBlock Text="Top:" Grid.Column="4" VerticalAlignment="Center" FontSize="10" Margin="0,0,3,0"/>
+                                            <TextBox Text="{Binding Settings.TopMargin}" Grid.Column="5" Height="22" Margin="0,0,5,0" HorizontalContentAlignment="Center"/>
+
+                                            <TextBlock Text="Bottom:" Grid.Column="6" VerticalAlignment="Center" FontSize="10" Margin="0,0,3,0"/>
+                                            <TextBox Text="{Binding Settings.BottomMargin}" Grid.Column="7" Height="22" HorizontalContentAlignment="Center"/>
+                                        </Grid>
+                                    </Grid>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+
+                        <!-- BACKUP & DRY RUN MODE BUTTONS -->
+                        <Grid Grid.Row="1" VerticalAlignment="Bottom" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Content="Create backup (_Backup)" IsChecked="{Binding Settings.CreateBackup}" ToolTip="Copies Excel file to sibling directory appended with '_Backup' prior to edit."/>
+                            <CheckBox Content="Preview Only (Dry Run)" IsChecked="{Binding Settings.PreviewOnly}" Grid.Column="1" ToolTip="Scans sheet dimensions and tests parameters without altering files." FontWeight="Bold" Foreground="#2980B9"/>
+                        </Grid>
+                    </Grid>
+                </GroupBox>
+            </Grid>
+
+            <!-- DATA DATA/GRID LIST & PROCESSOR OVERVIEW -->
+            <Grid Grid.Row="3">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Margin="0,0,0,8" LastChildFill="False">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                        <TextBlock Text="Files Found:" FontWeight="Bold" Foreground="#34495E" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding TotalExcelFiles}" Margin="5,0,20,0" Foreground="#2980B9" FontWeight="Bold" VerticalAlignment="Center"/>
+                        
+                        <TextBlock Text="Subfolders:" FontWeight="Bold" Foreground="#34495E" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding TotalSubfolders}" Margin="5,0,20,0" Foreground="#2980B9" FontWeight="Bold" VerticalAlignment="Center"/>
+
+                        <TextBlock Text="Ignored (CSV/Txt/Temp):" FontWeight="Bold" Foreground="#34495E" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding IgnoredFiles}" Margin="5,0,0,0" Foreground="#7F8C8D" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                        <Button Content="Preview Configuration" Command="{Binding PreviewConfigurationCommand}" Style="{StaticResource ModernButton}" Height="28" Padding="10,0" Margin="0,0,10,0" FontSize="11" Background="#7F8C8D"/>
+                        <Button Content="Export Error Log" Command="{Binding ExportErrorLogCommand}" Style="{StaticResource ModernButton}" Height="28" Padding="10,0" Margin="0,0,10,0" FontSize="11" Background="#95A5A6"/>
+                        <Button Content="Export Summary Report" Command="{Binding ExportSummaryReportCommand}" Style="{StaticResource ModernButton}" Height="28" Padding="10,0" FontSize="11" Background="#95A5A6"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- FILE LIST DATAGRID -->
+                <DataGrid ItemsSource="{Binding Files}" 
+                          AutoGenerateColumns="False" 
+                          IsReadOnly="True" 
+                          SelectionMode="Single"
+                          Grid.Row="1" 
+                          BorderBrush="#BDC3C7" 
+                          Background="White" 
+                          AlternatingRowBackground="#F9FBFC" 
+                          GridLinesVisibility="Horizontal" 
+                          VerticalGridLinesBrush="#ECF0F1" 
+                          HorizontalGridLinesBrush="#ECF0F1">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="45"/>
+                        
+                        <DataGridTemplateColumn Header="Status" Width="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="3" Padding="4,2" Margin="2">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                                        <Setter Property="Background" Value="#E2E8F0"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Processing">
+                                                        <Setter Property="Background" Value="#DBEAFE"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Completed">
+                                                        <Setter Property="Background" Value="#D1FAE5"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Skipped">
+                                                        <Setter Property="Background" Value="#FEF3C7"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                        <Setter Property="Background" Value="#FEE2E2"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                        <Setter Property="Background" Value="#F3F4F6"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Status}" HorizontalAlignment="Center" FontWeight="Bold" FontSize="10">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                                            <Setter Property="Foreground" Value="#475569"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Processing">
+                                                            <Setter Property="Foreground" Value="#1D4ED8"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Completed">
+                                                            <Setter Property="Foreground" Value="#047857"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Skipped">
+                                                            <Setter Property="Foreground" Value="#B45309"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                            <Setter Property="Foreground" Value="#B91C1C"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                            <Setter Property="Foreground" Value="#4B5563"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                </Template>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="180" FontWeight="Bold"/>
+                        <DataGridTextColumn Header="Processing Metrics" Binding="{Binding Details}" Width="2*"/>
+                        <DataGridTextColumn Header="Path" Binding="{Binding FullPath}" Width="3*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- START BUTTON ROW -->
+                <Button Content="Start Processing Batch" 
+                        Command="{Binding StartProcessingCommand}" 
+                        Style="{StaticResource PrimaryButton}" 
+                        Grid.Row="2" 
+                        Height="45" 
+                        FontSize="15" 
+                        Margin="0,12,0,0" 
+                        HorizontalAlignment="Right" 
+                        Width="260"/>
+            </Grid>
+        </Grid>
+
+        <!-- PROGRESS MODAL DIALOG OVERLAY -->
+        <Border Background="#CC2C3E50" 
+                Visibility="{Binding IsProcessing, Converter={StaticResource BoolToVis}}" 
+                SnapsToDevicePixels="True">
+            <Border Width="500" 
+                    Height="350" 
+                    Background="White" 
+                    CornerRadius="10" 
+                    BorderBrush="#BDC3C7" 
+                    BorderThickness="1" 
+                    VerticalAlignment="Center" 
+                    HorizontalAlignment="Center" 
+                    Padding="30">
+                <Border.Effect>
+                    <DropShadowEffect Color="Black" BlurRadius="15" Opacity="0.35" Direction="270" ShadowDepth="4"/>
+                </Border.Effect>
+                <Grid DataContext="{Binding ProgressContext}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/> <!-- Title / StatusMessage -->
+                        <RowDefinition Height="Auto"/> <!-- Current File Label -->
+                        <RowDefinition Height="Auto"/> <!-- Progress bar and % -->
+                        <RowDefinition Height="*"/>    <!-- Stats counters -->
+                        <RowDefinition Height="Auto"/> <!-- Cancel & Pause buttons -->
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="18" FontWeight="Bold" Foreground="#2C3E50" Margin="0,0,0,10" TextAlignment="Center"/>
+                    
+                    <StackPanel Grid.Row="1" Margin="0,0,0,15">
+                        <TextBlock Text="Current File:" FontSize="11" Foreground="#7F8C8D"/>
+                        <TextBlock Text="{Binding CurrentFileName}" FontSize="14" FontWeight="Bold" Foreground="#2980B9" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding CurrentWorksheet, StringFormat='Worksheet: {0}'}" FontSize="12" Foreground="#34495E" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+
+                    <!-- PROGRESS BAR -->
+                    <StackPanel Grid.Row="2" Margin="0,0,0,20">
+                        <DockPanel LastChildFill="False">
+                            <TextBlock Text="{Binding ProcessedFiles, StringFormat='Files Processed: {0}'}" FontSize="11" Foreground="#34495E"/>
+                            <TextBlock Text="{Binding TotalFiles, StringFormat='/ {0}'}" FontSize="11" Foreground="#34495E" Margin="4,0,0,0"/>
+                            <TextBlock Text="{Binding ProgressPercentage, StringFormat='{0}%'}" DockPanel.Dock="Right" FontWeight="Bold" Foreground="#27AE60"/>
+                        </DockPanel>
+                        <ProgressBar Value="{Binding ProgressPercentage}" Height="12" Foreground="#2ECC71" Background="#ECF0F1" BorderThickness="0" Margin="0,5,0,0"/>
+                    </StackPanel>
+
+                    <!-- STATS TABLE -->
+                    <Grid Grid.Row="3" Margin="0,0,0,15">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock Text="Elapsed Time" FontSize="10" Foreground="#7F8C8D"/>
+                            <TextBlock Text="{Binding ElapsedTime}" FontSize="13" FontWeight="Bold" Foreground="#2C3E50"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Margin="0,0,0,8">
+                            <TextBlock Text="Estimated Remaining" FontSize="10" Foreground="#7F8C8D"/>
+                            <TextBlock Text="{Binding RemainingTime}" FontSize="13" FontWeight="Bold" Foreground="#2C3E50"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1">
+                            <TextBlock Text="Processing Pace" FontSize="10" Foreground="#7F8C8D"/>
+                            <TextBlock Text="{Binding ProcessingSpeed, StringFormat='{0:F1} files/min'}" FontSize="13" FontWeight="Bold" Foreground="#2C3E50"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="1">
+                            <TextBlock Text="Failed Workbooks" FontSize="10" Foreground="#7F8C8D"/>
+                            <TextBlock Text="{Binding FailedFiles}" FontSize="13" FontWeight="Bold" Foreground="#E74C3C"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- OVERLAY ACTIONS -->
+                    <Grid Grid.Row="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <Button Content="{Binding PauseButtonText}" 
+                                Command="{Binding PauseResumeCommand}" 
+                                Style="{StaticResource ModernButton}" 
+                                Height="35" 
+                                Margin="0,0,10,0"/>
+                        
+                        <Button Content="Cancel Batch" 
+                                Command="{Binding CancelCommand}" 
+                                Style="{StaticResource DangerButton}" 
+                                Grid.Column="1" 
+                                Height="35"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Border>
+    </Grid>
+</Window>
