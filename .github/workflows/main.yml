@@ -1,0 +1,63 @@
+name: Build Excel Print Area Manager
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        shell: powershell
+        run: |
+          $zip = Get-ChildItem -Filter "*.zip" | Select-Object -First 1
+          Expand-Archive -Path $zip.FullName -DestinationPath "./extracted" -Force
+
+      - name: Find Solution
+        shell: powershell
+        run: |
+          $sln = Get-ChildItem -Path "./extracted" -Filter "*.sln" -Recurse | Select-Object -First 1
+          if (-not $sln) {
+            Write-Error "No .sln file found"
+            exit 1
+          }
+          echo "SLN_PATH=$($sln.FullName)" >> $env:GITHUB_ENV
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore "$env:SLN_PATH"
+
+      - name: Build
+        run: dotnet build "$env:SLN_PATH" --configuration Release --no-restore
+
+      - name: Find Project
+        shell: powershell
+        run: |
+          $csproj = Get-ChildItem -Path "./extracted" -Filter "*.csproj" -Recurse | Select-Object -First 1
+          if (-not $csproj) {
+            Write-Error "No .csproj file found"
+            exit 1
+          }
+          echo "CSPROJ_PATH=$($csproj.FullName)" >> $env:GITHUB_ENV
+
+      - name: Publish
+        run: |
+          dotnet publish "$env:CSPROJ_PATH" `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained true `
+            --output "./publish"
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExcelPrintAreaManager-Windows
+          path: ./publish
